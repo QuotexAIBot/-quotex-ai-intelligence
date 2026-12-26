@@ -12,4 +12,4 @@ COPY --from=web /w/dist frontend/dist
 RUN useradd -m app && mkdir var && chown app var
 USER app
 EXPOSE 8000
-CMD ["sh", "-c", "uvicorn qai.main:app --app-dir backend --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "exec uvicorn qai.main:app --app-dir backend --host 0.0.0.0 --port ${PORT:-8000}"]

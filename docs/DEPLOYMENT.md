@@ -16,6 +16,9 @@ Check the Actions tab: the CI run is the first real test of FastAPI, npm install
 4. SQL Editor: `update public.profiles set role='admin' where email='you@example.com';`
 5. Note the Project URL, anon key and service_role key (the last is secret, backend only).
 
+## Backend on Railway (alternative to Render)
+Railway builds the root `Dockerfile` (leave Root Directory empty) and serves the frontend and API together. Leave the Build and Start Commands empty so the Dockerfile's `CMD` is used; a custom start command runs without a shell, so `$PORT` would not expand. Set the healthcheck path to `/api/health` and set SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY and APP_SECRET. Run `database/schema.sql` (step 2) first: the health check reads settings from Supabase.
+
 ## 3. Backend on Render
 New > Blueprint > your repository (`render.yaml`). Enter SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY. Check `https://<name>.onrender.com/api/health` shows `"auth": "supabase"`.
 Keep APP_SECRET unchanged afterwards, or saved models must be retrained. For automatic predictions, set `QAI_SCHEDULER_ENABLED=1` and `QAI_SCHEDULER_INTERVAL=5` in Render's environment. Keep one backend instance to avoid duplicate feed polling. For an authorised HTTPS feed, set `LIVE_FEED_URL` and `LIVE_FEED_TOKEN`; never use Quotex passwords, cookies, or private endpoints.

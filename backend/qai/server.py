@@ -1,6 +1,7 @@
 """Starlette entry point (tested). Also serves the built frontend if present.
 Run: uvicorn qai.server:create_app --factory --app-dir backend"""
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from starlette.applications import Starlette
@@ -21,13 +22,23 @@ def cors_options():
             "allow_headers": ["Authorization", "Content-Type"]}
 
 
+def lifespan(core: App):
+    """Run the background scheduler for as long as the server is up."""
+    @asynccontextmanager
+    async def run(_app):
+        core.scheduler.start()
+        try:
+            yield
+        finally:
+            core.scheduler.stop()
+    return run
+
+
 def create_app(core: App | None = None):
     core, limiter = core or App(), RateLimiter()
     routes = [Route(path, endpoint(core, limiter, role, fn), methods=[method])
               for method, path, role, fn, _ in ROUTES]
     if DIST.is_dir():
         routes.append(Mount("/", StaticFiles(directory=DIST, html=True)))
-    application = Starlette(routes=routes, middleware=[Middleware(CORSMiddleware, **cors_options())])
-    application.add_event_handler("startup", core.scheduler.start)
-    application.add_event_handler("shutdown", core.scheduler.stop)
-    return application
+    return Starlette(routes=routes, middleware=[Middleware(CORSMiddleware, **cors_options())],
+                     lifespan=lifespan(core))
